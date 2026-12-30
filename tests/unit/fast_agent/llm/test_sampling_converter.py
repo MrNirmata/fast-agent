@@ -12,6 +12,7 @@ from mcp_types import (
 )
 
 from fast_agent.llm.sampling_converter import SamplingConverter
+from fast_agent.mcp.helpers.content_helpers import tool_result_text_for_llm
 from fast_agent.types import PromptMessageExtended
 
 type SamplingMessageContentBlock = (
@@ -216,6 +217,25 @@ class TestSamplingConverter:
         tool_content = prompt_message.tool_results["call_123"].content
         assert tool_content is not None
         assert _text(tool_content[0]).text == "Tool result: 42"
+
+    def test_sampling_message_with_tool_result_preserves_structured_content(self):
+        """Sampling tool results must keep structuredContent for LLM conversion."""
+        tool_result = ToolResultContent(
+            type="tool_result",
+            tool_use_id="call_123",
+            content=[TextContent(type="text", text="stale summary")],
+            structured_content={"answer": 42},
+            is_error=False,
+        )
+        sampling_message = SamplingMessage(role="user", content=tool_result)
+
+        prompt_message = SamplingConverter.sampling_message_to_prompt_message(sampling_message)
+
+        assert prompt_message.tool_results is not None
+        converted = prompt_message.tool_results["call_123"]
+        assert converted.structured_content == {"answer": 42}
+        assert converted.is_error is False
+        assert tool_result_text_for_llm(converted) == '{"answer":42}'
 
     def test_sampling_message_with_tool_use(self):
         """Test converting a SamplingMessage with ToolUseContent (assistant response)"""

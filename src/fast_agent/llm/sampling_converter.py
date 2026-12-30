@@ -84,6 +84,7 @@ class SamplingConverter:
                 is_error = getattr(item, "is_error", None)
                 tool_results[item.tool_use_id] = CallToolResult(
                     content=result_content,
+                    structured_content=item.structured_content,
                     is_error=is_error if is_error is not None else False,
                 )
 
